@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Second Voyage of Sinbad — A Text Adventure</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ink: #1a0f05;
+            --parchment: #f5e9c8;
+            --parchment-dark: #e8d5a3;
+            --parchment-shadow: #c9a96e;
+            --gold: #b8860b;
+            --gold-bright: #d4a017;
+            --gold-light: #f0c040;
+            --ruby: #8b1a1a;
+            --ruby-bright: #c0392b;
+            --lapis: #1a3a5c;
+            --lapis-bright: #2980b9;
+            --fate-cyan: #00838f;
+            --fate-glow: #00bcd4;
+            --combat-bg: #2c0000;
+            --scroll-width: 600px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: #0d0905;
+            background-image: 
+                radial-gradient(ellipse at 20% 20%, #1a0f05 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 80%, #0a0a1a 0%, transparent 60%),
+                url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.02'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            min-height: 100vh;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding: 20px 10px 40px;
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            color: var(--ink);
+        }
+
+        /* === SCROLL WRAPPER === */
+        #scroll-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: var(--scroll-width);
+        }
+
+        .scroll-cap {
+            width: 100%;
+            height: 30px;
+            background: linear-gradient(to right, transparent 0%, var(--parchment-shadow) 10%, var(--gold) 30%, var(--gold-light) 50%, var(--gold) 70%, var(--parchment-shadow) 90%, transparent 100%);
+            border-radius: 50%;
+            position: relative;
+            z-index: 10;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+        
+        .scroll-cap::before {
+            content: '';
+            display: block;
+            height: 6px;
+            background: linear-gradient(to right, transparent, var(--ink) 20%, var(--ink) 80%, transparent);
+            margin-top: 12px;
+            opacity: 0.3;
+        }
+
+        /* === MAIN GAME CONTAINER === */
+        #game-container {
+            background: var(--parchment);
+            background-image: linear-gradient(180deg, var(--parchment) 0%, #f0e0b0 50%, var(--parchment) 100%);
+            padding: 25px 30px;
+            position: relative;
+            border-left: 1px solid var(--parchment-shadow);
+            border-right: 1px solid var(--parchment-shadow);
+            box-shadow: -8px 0 30px rgba(0,0,0,0.4), 8px 0 30px rgba(0,0,0,0.4), inset 0 0 60px rgba(180,140,60,0.15);
+        }
+
+        #game-container::before {
+            content: '';
+            position: absolute;
+            inset: 8px;
+            border: 1px solid var(--gold);
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        /* === ILLUMINATED TITLE === */
+        #manuscript-title {
+            text-align: center;
+            padding: 10px 0 15px;
+            border-bottom: 2px solid var(--gold);
+            margin-bottom: 15px;
+            position: relative;
+        }
+        
+        #manuscript-title::before {
+            content: '❖';
+            position: absolute;
+            bottom: -12px;
+            color: var(--gold);
+            font-size: 20px;
+            background: var(--parchment);
+            padding: 0 8px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        #manuscript-title h1 {
+            font-family: 'Cinzel Decorative', serif;
+            font-size: 13px;
+            letter-spacing: 3px;
+            color: var(--ruby);
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+        
+        #manuscript-title h2 {
+            font-family: 'UnifrakturMaguntia', cursive;
+            font-size: 28px;
+            color: var(--ink);
+            line-height: 1.2;
+        }
+        
+        .title-subtitle {
+            font-style: italic;
+            font-size: 13px;
+            color: var(--gold);
+            letter-spacing: 1px;
+        }
+
+        /* === CHARACTER CREATION === */
+        #char-creation {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .stat-allocator {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin: 15px 0;
+            font-size: 18px;
+            font-family: 'Cinzel Decorative', serif;
+        }
+        
+        .stat-btn {
+            background: var(--gold);
+            color: var(--ink);
+            border: none;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 18px;
+            transition: transform 0.1s;
+        }
+        
+        .stat-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .stat-btn:active:not(:disabled) {
+            transform: scale(0.9);
+        }
+        
+        #points-left {
+            color: var(--ruby);
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        /* === STATS PANEL === */
+        #stats-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 6px;
+            margin-bottom: 15px;
+            background: rgba(184,134,11,0.08);
+            padding: 8px;
+            border: 1px solid var(--parchment-shadow);
+            border-radius: 2px;
+        }
+        
+        .stat-block {
+            text-align: center;
+            padding: 4px;
+        }
+        
+        .stat-label {
+            font-size: 9px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--gold);
+            display: block;
+            margin-bottom: 2px;
+            font-family: 'Cinzel Decorative', serif;
+        }
+        
+        .stat-value { font-size: 18px; font-weight: 600; color: var(--ink); }
+        .stat-value.hp { color: var(--ruby); }
+        .stat-value.fate { color: var(--fate-cyan); }
+        .stat-value.gold-val { color: var(--gold); }
+
+        #attributes-bar {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 15px;
+            font-size: 12px;
+            letter-spacing: 1px;
+            color: var(--lapis);
+        }
+        
+        .attr-chip {
+            background: rgba(26,58,92,0.1);
+            padding: 3px 8px;
+            border: 1px solid var(--lapis);
+            border-radius: 2px;
+        }
+        
+        .attr-chip strong {
+            font-size: 14px;
+        }
+
+        /* === SCENE ILLUSTRATION === */
+        #scene-image {
+            width: 100%;
+            height: 250px;
+            margin-bottom: 15px;
+            border: 2px solid var(--parchment-shadow);
+            border-radius: 2px;
+            overflow: hidden;
+            position: relative;
+            background: var(--parchment-dark);
+        }
+        
+        #scene-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain !important;
+        }
+
+        #annotation-panel {
+            background: rgba(26,58,92,0.08);
+            border: 1px solid var(--lapis);
+            border-left: 4px solid var(--lapis-bright);
+            padding: 10px 14px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            line-height: 1.6;
+            display: none;
+            position: relative;
+        }
+        
+        #annotation-panel::before {
+            content: '📜 Scholar\'s Note';
+            display: block;
+            font-family: 'Cinzel Decorative', serif;
+            font-size: 9px;
+            letter-spacing: 2px;
+            color: var(--lapis);
+            text-transform: uppercase;
+            margin-bottom: 6px;
+            font-weight: 700;
+        }
+        
+        #annotation-text {
+            color: var(--lapis);
+            font-style: italic;
+        }
+
+        /* === STORY LOG === */
+        #story-log {
+            height: 260px;
+            overflow-y: auto;
+            padding: 5px 5px 5px 0;
+            margin-bottom: 15px;
+            line-height: 1.8;
+            font-size: 16px;
+            text-align: left;
+            color: var(--ink);
+            cursor: pointer;
+        }
+        
+        #story-log::-webkit-scrollbar { width: 6px; }
+        #story-log::-webkit-scrollbar-track { background: var(--parchment-dark); }
+        #story-log::-webkit-scrollbar-thumb { background: var(--parchment-shadow); border-radius: 3px; }
+
+        .story-paragraph { margin-bottom: 12px; text-indent: 1.5em; }
+        
+        .story-paragraph:first-of-type::first-letter {
+            font-family: 'Cinzel Decorative', serif;
+            font-size: 3em;
+            float: left;
+            line-height: 0.8;
+            margin: 4px 6px 0 0;
+            color: var(--ruby);
+            text-shadow: 1px 1px 0 var(--gold);
+        }
+        
+        .story-result-pass {
+            color: #1a4a1a;
+            font-weight: 600;
+            background: rgba(50,150,50,0.08);
+            padding: 8px 12px;
+            border-left: 3px solid #4CAF50;
+            margin: 8px 0;
+            text-indent: 0;
+        }
+        
+        .story-result-fail {
+            color: var(--ruby);
+            font-weight: 600;
+            background: rgba(139,26,26,0.08);
+            padding: 8px 12px;
+            border-left: 3px solid var(--ruby-bright);
+            margin: 8px 0;
+            text-indent: 0;
+        }
+        
+        .roll-result-box {
+            border: 1px solid var(--parchment-shadow);
+            background: rgba(184,134,11,0.06);
+            padding: 6px 12px;
+            margin: 6px 0;
+            font-family: 'Cinzel Decorative', serif;
+            font-size: 12px;
+            letter-spacing: 1px;
+        }
+
+        .dialogue-entry {
+            display: flex;
+            align-items: flex-start;
+            background: rgba(26,15,5,0.06);
+            padding: 10px;
+            border-radius: 2px;
+            border: 1px solid var(--parchment-shadow);
+            margin: 12px 0;
+            text-indent: 0;
+        }
+        
+        .dialogue-avatar {
+            width: 48px;
+            height: 48px;
+            flex-shrink: 0;
+            margin-right: 12px;
+            border: 2px solid var(--gold);
+        }
+        
+        .dialogue-text {
+            font-style: italic;
+            color: var(--ruby);
+            font-size: 15px;
+        }
+
+        /* === MERCHANT'S LEDGER === */
+        #ledger-panel {
+            background: rgba(184,134,11,0.06);
+            border: 1px solid var(--gold);
+            padding: 8px 12px;
+            margin-bottom: 15px;
+            display: none;
+        }
+        
+        #ledger-panel h4 {
+            font-family: 'Cinzel Decorative', serif;
+            font-size: 9px;
+            letter-spacing: 2px;
+            color: var(--gold);
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+        
+        .ledger-entry {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: var(--ink);
+            border-bottom: 1px dotted var(--parchment-shadow);
+            padding: 2px 0;
+        }
+        
+        .ledger-entry .amount { color: var(--gold); font-weight: 600; }
+
+        /* === CHOICE BUTTONS === */
+        #choices-container { margin-top: 5px; }
+        
+        .choice-btn {
+            display: block;
+            width: 100%;
+            padding: 12px 16px;
+            margin: 8px 0;
+            font-size: 15px;
+            cursor: pointer;
+            background: transparent;
+            color: var(--ink);
+            border: 1px solid var(--parchment-shadow);
+            border-radius: 2px;
+            transition: all 0.2s;
+            text-align: left;
+            font-family: 'Cormorant Garamond', serif;
+            position: relative;
+            line-height: 1.4;
+        }
+        
+        .choice-btn::before { content: '❧ '; color: var(--gold); }
+        .choice-btn:hover { background: rgba(184,134,11,0.1); border-color: var(--gold); transform: translateX(3px); }
+        
+        .roll-btn {
+            background: var(--lapis);
+            color: var(--parchment);
+            border: 2px solid var(--lapis-bright);
+            font-family: 'Cinzel Decorative', serif;
+            font-size: 14px;
+            letter-spacing: 1px;
+            text-align: center;
+            padding: 16px;
+            cursor: pointer;
+            animation: pulse-btn 2s infinite;
+        }
+        
+        .roll-btn::before { content: ''; }
+        
+        .rolling-btn {
+            background: #444;
+            color: #fff;
+            border: 2px solid #888;
+            font-family: 'Cinzel Decorative', serif;
+            font-size: 18px;
+            text-align: center;
+            padding: 16px;
+        }
+        .rolling-btn::before { content: ''; }
+        
+        .fate-btn { background: rgba(0,131,143,0.1); color: var(--fate-cyan); border: 1px solid var(--fate-cyan); }
+        .fate-btn::before { content: '✦ '; color: var(--fate-cyan); }
+        
+        .continue-btn { background: rgba(184,134,11,0.1); color: var(--gold); border: 1px solid var(--gold); text-align: center; }
+        .continue-btn::before { content: '→ '; color: var(--gold); }
+        
+        .combat-enter-btn { background: rgba(139,26,26,0.1); color: var(--ruby-bright); border: 1px solid var(--ruby-bright); text-align: center; font-weight: bold; }
+        .combat-enter-btn::before { content: '⚔ '; color: var(--ruby-bright); }
+
+        #fate-visual { display: flex; justify-content: center; gap: 8px; margin-bottom: 10px; }
+        
+        .fate-pip {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid var(--fate-cyan);
+            background: var(--fate-cyan);
+            transition: all 0.4s;
+            box-shadow: 0 0 6px var(--fate-glow);
+        }
+        
+        .fate-pip.empty { background: transparent; box-shadow: none; opacity: 0.4; }
+
+        /* === COMBAT UI === */
+        #combat-container {
+            display: none;
+            background: var(--combat-bg);
+            padding: 25px;
+            border: 3px solid var(--ruby-bright);
+            position: relative;
+            font-family: 'Cormorant Garamond', serif;
+            color: var(--parchment);
+        }
+        
+        .combat-header {
+            font-family: 'Cinzel Decorative', serif;
+            font-size: 20px;
+            color: var(--gold-light);
+            text-align: center;
+            margin-bottom: 20px;
+            letter-spacing: 3px;
+        }
+        
+        /* Fixed Background Scaling Here */
+        .arena {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            background-color: rgba(0,0,0,0.4);
+            background-size: 100% 100%;
+            background-position: center;
+            background-repeat: no-repeat;
+            height: 200px;
+            border-radius: 2px;
+            padding: 20px;
+            border: 1px solid rgba(255,68,68,0.3);
+            margin-bottom: 20px;
+            position: relative;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+        
+        .fighter { display: flex; flex-direction: column; align-items: center; }
+        
+        .fighter-gif {
+            width: 100px;
+            height: 100px;
+            margin-bottom: 10px;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            object-fit: contain;
+        }
+        
+        .hp-bar-container { width: 100px; text-align: center; }
+        .hp-bar { height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; margin-bottom: 4px; overflow: hidden; }
+        .hp-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+        .hp-fill.player { background: linear-gradient(90deg, #2ecc71, #27ae60); }
+        .hp-fill.enemy { background: linear-gradient(90deg, #e74c3c, #c0392b); }
+        
+        /* TEXT SHADOW FIX FOR NAMES AND HP */
+        .fighter-name {
+            font-family: 'Cinzel Decorative', serif;
+            font-size: 11px;
+            letter-spacing: 1px;
+            color: #fff;
+            text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+            margin-bottom: 5px;
+        }
+        
+        .hp-text {
+            font-size: 14px;
+            font-weight: 600;
+            color: #fff;
+            text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+        }
+        
+        .hp-text.player { color: #8de9a9; }
+        .hp-text.enemy { color: #ff8a80; }
+
+        #combat-log {
+            background: rgba(0,0,0,0.5);
+            padding: 12px 16px;
+            border-radius: 2px;
+            min-height: 60px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(255,255,255,0.2);
+            font-size: 15px;
+            line-height: 1.6;
+            color: #fff;
+        }
+        
+        .action-btn {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 8px;
+            font-family: 'Cinzel Decorative', serif;
+            font-size: 14px;
+            cursor: pointer;
+            border: 2px solid var(--gold);
+            transition: all 0.2s;
+        }
+        
+        .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .action-btn:hover:not(:disabled) { filter: brightness(1.2); transform: scale(1.02); }
+        .ornamental-divider { text-align: center; color: var(--gold); font-size: 16px; margin: 12px 0; letter-spacing: 8px; opacity: 0.6; }
+        .game-over-text { text-align: center; padding: 20px; }
+        .game-over-text h2 { font-family: 'Cinzel Decorative', serif; font-size: 24px; margin-bottom: 10px; }
+
+        /* Effects */
+        .fade-in { animation: fadeIn 0.5s ease forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .hit-flash { filter: brightness(0.5) sepia(1) saturate(10000%) hue-rotate(-50deg) !important; }
+        .shake { animation: shake 0.3s ease; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+        .flip-horizontal { transform: scaleX(-1); }
+
+        @media (max-width: 640px) { #game-container { padding: 20px 18px; } #manuscript-title h2 { font-size: 22px; } }
+    </style>
+</head>
+<body>
+
+<div id="scroll-wrapper">
+    <div class="scroll-cap"></div>
+
+    <div id="game-container">
+        
+        <div id="start-screen" style="text-align: center; padding: 60px 20px;">
+            <h1 style="font-family: 'Cinzel Decorative', serif; font-size: 24px; letter-spacing: 4px; color: var(--ruby); text-transform: uppercase; margin-bottom: 10px; text-shadow: 1px 1px 2px rgba(0,0,0,0.3);">One Thousand and One Nights</h1>
+            <h2 style="font-family: 'UnifrakturMaguntia', cursive; font-size: 52px; color: var(--ink); margin-bottom: 20px; line-height: 1.1;">The Second Voyage of Sinbad</h2>
+            <p style="font-style: italic; font-size: 16px; color: var(--gold); letter-spacing: 2px; margin-bottom: 50px;">An Interactive Manuscript</p>
+            
+            <button class="choice-btn continue-btn" style="font-size: 20px; padding: 15px 40px; display: inline-block; width: auto; text-align: center;" onclick="openCharacterCreation()">Open the Manuscript</button>
+        </div>
+
+        <div id="manuscript-title" style="display: none;">
+            <h1>One Thousand and One Nights</h1>
+            <h2>The Second Voyage of Sinbad</h2>
+            <p class="title-subtitle">An Interactive Manuscript — Baghdad, Age of Harun al-Rashid</p>
+        </div>
+
+        <div id="char-creation" style="display: none;">
+            <h2 style="font-family: 'Cinzel Decorative', serif; color: var(--ruby); margin-bottom: 10px;">Forge Your Destiny</h2>
+            <p style="margin-bottom: 20px; font-style: italic;">Assign your <span id="points-left">3</span> attribute points to prepare for the voyage.</p>
+            
+            <div class="stat-allocator">
+                <span style="width: 80px; text-align: right;">Strength</span>
+                <button class="stat-btn" onclick="adjustStat('strength', -1)">-</button>
+                <span id="alloc-str" style="width: 20px; font-weight:bold;">1</span>
+                <button class="stat-btn" onclick="adjustStat('strength', 1)">+</button>
+            </div>
+            
+            <div class="stat-allocator">
+                <span style="width: 80px; text-align: right;">Agility</span>
+                <button class="stat-btn" onclick="adjustStat('agility', -1)">-</button>
+                <span id="alloc-agi" style="width: 20px; font-weight:bold;">1</span>
+                <button class="stat-btn" onclick="adjustStat('agility', 1)">+</button>
+            </div>
+            
+            <div class="stat-allocator">
+                <span style="width: 80px; text-align: right;">Charisma</span>
+                <button class="stat-btn" onclick="adjustStat('charisma', -1)">-</button>
+                <span id="alloc-cha" style="width: 20px; font-weight:bold;">1</span>
+                <button class="stat-btn" onclick="adjustStat('charisma', 1)">+</button>
+            </div>
+
+            <button id="begin-voyage-btn" class="choice-btn continue-btn" style="margin-top: 30px; display: none;" onclick="startVoyage()">Begin the Voyage</button>
+        </div>
+
+        <div id="main-game-wrapper" style="display: none;">
+            <div id="stats-panel">
+                <div class="stat-block">
+                    <span class="stat-label">Vitality</span>
+                    <span class="stat-value hp" id="hp-display">25/25</span>
+                </div>
+                <div class="stat-block">
+                    <span class="stat-label">Gold Dirhams</span>
+                    <span class="stat-value gold-val" id="gold-display">0</span>
+                </div>
+                <div class="stat-block">
+                    <span class="stat-label">Qadar</span>
+                    <div id="fate-visual">
+                        <div class="fate-pip" id="fate-0"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="attributes-bar">
+                <div class="attr-chip">STR <strong id="str-v">1</strong></div>
+                <div class="attr-chip">AGI <strong id="agi-v">1</strong></div>
+                <div class="attr-chip">CHA <strong id="cha-v">1</strong></div>
+            </div>
+
+            <div id="scene-image"></div>
+            
+            <div class="ornamental-divider">✦ ✦ ✦</div>
+            <p style="text-align:center; font-size:12px; color:#888; font-style:italic;">(Click text while typing to instantly read)</p>
+            <div id="story-log"></div>
+            <div class="ornamental-divider">✧ ✧ ✧</div>
+            <div id="choices-container"></div>
+            
+            <div id="ledger-panel">
+                <h4>Merchant's Ledger</h4>
+                <div id="ledger-entries"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="combat-container">
+        <div class="combat-header">⚔ COMBAT ⚔</div>
+        <div class="arena" id="combat-arena">
+            <div class="fighter">
+                <img id="player-sprite" src="sinbad_idle.gif" class="fighter-gif">
+                <div class="fighter-name">Sinbad</div>
+                <div class="hp-bar-container">
+                    <div class="hp-bar"><div class="hp-fill player" id="player-hp-fill" style="width:100%"></div></div>
+                    <div class="hp-text player">HP: <span id="combat-player-hp">25</span>/25</div>
+                </div>
+            </div>
+            <div class="fighter">
+                <img id="active-enemy-sprite" src="" class="fighter-gif">
+                <div class="fighter-name" id="enemy-name-display">Enemy</div>
+                <div class="hp-bar-container">
+                    <div class="hp-bar"><div class="hp-fill enemy" id="enemy-hp-fill" style="width:100%"></div></div>
+                    <div class="hp-text enemy">HP: <span id="combat-enemy-hp">15</span></div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="combat-log">A beast approaches from the shadows...</div>
+        <div id="combat-actions" style="margin-top: 15px;">
+            <button class="action-btn" id="strike-btn" style="background:var(--ruby); color:white;" onclick="handleCombatChoice('strike')">⚔ STRIKE (STR)</button>
+            <button class="action-btn" id="dodge-btn" style="background:var(--lapis); color:white;" onclick="handleCombatChoice('dodge')">🛡 DODGE (AGI)</button>
+            <button class="action-btn" id="trick-btn" style="background:#8b5a2b; color:white;" onclick="handleCombatChoice('trick')">🪵 TRICK (CHA)</button>
+        </div>
+    </div>
+    <div class="scroll-cap"></div>
+</div>
+
+<script>
+// ============================================================
+//  ASSET LIBRARY
+// ============================================================
+const COMBAT_ASSETS = {
+    player: {
+        idle: 'sinbad_idle.gif', 
+        attack: ['sinbad_strike.gif', 'sinbad_punch.gif'], 
+        dodge: 'sinbad_dodge.gif', 
+        trick: 'sinbad_trick.gif', 
+        death: 'sinbad_death.gif', 
+        victory: 'sinbad_victory.gif'
+    },
+    enemies: {
+        "Angry Rukh": { 
+            bg: 'island_bg.png', 
+            idle: 'rukh_idle.gif', 
+            attack: 'rukh_attack.gif', 
+            special: 'rukh_special_attack.gif', 
+            death: 'rukh_death.gif', 
+            shouldFlip: true 
+        },
+        "Valley Serpent": { 
+            bg: 'valley_bg.png', 
+            idle: 'serpent_idle.gif', 
+            attack: 'serpent_attack.gif', 
+            special: 'serpent_special_attack.gif', 
+            death: 'serpent_death.gif', 
+            shouldFlip: false 
+        },
+        "Suspicious Merchant": { 
+            bg: 'mountain_bg.png', 
+            idle: 'merchant_idle.gif', 
+            attack: 'merchant_attack.gif', 
+            special: 'merchant_special_attack.gif', 
+            death: 'merchant_death.gif', 
+            shouldFlip: false 
+        }
+    }
+};
+
+// ============================================================
+//  STORY DATA 
+// ============================================================
+
+const storyData = {
+    "intro_1": {
+        image: null,
+        text: `<p class="story-paragraph">When I had lived some time in Baghdad, feasting upon the wealth of my first voyage, the comforts of the city began to feel like a gilded cage. The scent of exotic spices in the bazaar only stoked the fires of my restless soul. "My life was one of unalloyed delight," I told my guests, "until a longing grew in me to cross the salt sea and trade once more."</p>
+               <p class="story-paragraph">I bought rich goods, hired passage on a fine ship, and sailed with a company of brave merchants. One day, the winds brought us to a pristine, uninhabited island, thick with ripe fruit and singing birds. I sat by a crystal spring, ate my fill, and drifting in the sweet, scented air, fell fast asleep.</p>
+               <p class="story-paragraph">When I awoke, the sun was low, the beach was empty, and my ship was nothing but a speck on the horizon. I was utterly abandoned.</p>`,
+        choices: [
+            { btnText: "Climb the tallest palm tree to scout the island", reqStat: "agility", targetCheck: 8, passText: "I nimbly scale the tree and spot a massive white dome.", failText: "I slip and scrape my hands. I lose 3 Vitality, but eventually spot a white dome.", passScene: "intro_2", failScene: "intro_2", failHpLoss: 3, goldReward: 15 },
+            { btnText: "Hack through the dense brush to find a path", reqStat: "strength", targetCheck: 8, passText: "I power through the jungle and stumble upon a massive white dome.", failText: "The thorns tear at my skin! I lose 3 Vitality before finding a white dome.", passScene: "intro_2", failScene: "intro_2", failHpLoss: 3, goldReward: 15 }
+        ]
+    },
+    "intro_2": {
+        image: "intro",
+        text: `<p class="story-paragraph">Wandering the desolate island, I came upon a structure that defied reason—a great, smooth white dome rising from the earth, seamless and without a single door. As I marveled at its surface, a sudden, icy shadow fell over the land, plunging the island into premature twilight.</p>
+               <p class="story-paragraph">I looked to the heavens and my blood ran cold. The sun was blotted out by the wingspan of a bird the size of a storm cloud. It was an enormous rukh, circling once before settling upon the dome to roost. The stories of old travelers flashed in my mind: this was no building. The dome was an egg!</p>`,
+        choices: [
+            { 
+                btnText: "Unwind my turban and tie myself to the bird's thick leg", 
+                reqStat: "strength", targetCheck: 10, 
+                passText: "I secure the knot tight! At dawn, the rukh rises with a shriek, carrying me away!", 
+                failText: "My hands tremble; a twig snaps underfoot. The great bird stirs — and lunges! I lose 3 Vitality!", 
+                passScene: "valley_1", failEnemy: "Angry Rukh", failHp: 25, failHpLoss: 3, forceCombat: "Angry Rukh", forceCombatHp: 25, goldReward: 30,
+                bossIntro: "The air grows suddenly, violently cold. The sun vanishes, eclipsed not by clouds, but by a shadow so vast it swallows the island. A deafening, guttural screech shatters the dawn, vibrating through my very bones. The enormous Rukh, eyes burning like twin hellfires, realizes I am no hatchling. Its massive, scaled talons flex, gouging deep trenches into the earth, and its razor-sharp beak—capable of snapping a galleon in two—plummets toward me like a falling star!" 
+            },
+            { 
+                btnText: "Sneak quietly into the massive feathers of its underbelly", 
+                reqStat: "agility", targetCheck: 11, 
+                passText: "I bury myself in the feathers. At dawn, the rukh rises, carrying me away!", 
+                failText: "My foot slips on a root. The bird wakes, lets out a terrible cry, and lunges! I lose 3 Vitality!", 
+                passScene: "valley_1", failEnemy: "Angry Rukh", failHp: 25, failHpLoss: 3, forceCombat: "Angry Rukh", forceCombatHp: 25, goldReward: 30,
+                bossIntro: "The air grows suddenly, violently cold. The sun vanishes, eclipsed not by clouds, but by a shadow so vast it swallows the island. A deafening, guttural screech shatters the dawn, vibrating through my very bones. The enormous Rukh, eyes burning like twin hellfires, realizes I am no hatchling. Its massive, scaled talons flex, gouging deep trenches into the earth, and its razor-sharp beak—capable of snapping a galleon in two—plummets toward me like a falling star!" 
+            }
+        ]
+    },
+    "valley_1": {
+        image: "valley_arrival",
+        text: `<p class="story-paragraph">The rukh's descent was terrifying, plunging me into a deep, lightless chasm ringed by sheer, impassable mountain walls. I hurriedly loosed my turban knot and dove for cover as the great bird took flight once again.</p>
+               <p class="story-paragraph">As my eyes adjusted to the gloom, I realized the ground beneath my boots was not stone, but raw, uncut diamonds, glittering coldly in the shadows. But this wealth was guarded by nightmares. The valley floor writhed with serpents thicker than palm trees, their scales scraping against the gems. They were monsters large enough to swallow an elephant whole, hiding from the giant birds above.</p>`,
+        choices: [
+            { btnText: "Navigate the treacherous diamond floor silently", reqStat: "agility", targetCheck: 10, passText: "I step silently, stuffing my pockets with diamonds without waking the beasts.", failText: "A snake bites my ankle! I lose 3 Vitality before grabbing some gems and running.", passScene: "valley_2", failScene: "valley_2", failHpLoss: 3, goldReward: 150 },
+            { btnText: "Throw rocks to distract the serpents while I gather gems", reqStat: "charisma", targetCheck: 10, passText: "The trick works flawlessly! The beasts slither away as I fill my pockets.", failText: "My rock hits a sleeping serpent! It strikes me for 3 Vitality before I escape.", passScene: "valley_2", failScene: "valley_2", failHpLoss: 3, goldReward: 150 }
+        ]
+    },
+    "valley_2": {
+        image: "valley_arrival",
+        text: `<p class="story-paragraph">As I huddled in terror, a heavy, wet thud echoed through the gorge. A quarter of a slaughtered sheep had been hurled from the cliffs, landing violently on the diamond crust. I remembered a wild tale traded in the bazaars of Baghdad:</p>
+               <p class="story-paragraph"><em>Merchants, unable to descend, throw fresh, bloody meat into the valley. The diamonds cling to the sticky flesh, and when the eagles carry the meat to their nests on the peaks, the men drive the birds away and harvest the gems.</em> It was a desperate, mad strategy, but as I looked at the sheer rock walls, I knew it was my only ticket to the sky.</p>`,
+        choices: [
+            { 
+                btnText: "Bind myself firmly to the heavy carcass", 
+                reqStat: "strength", targetCheck: 13, 
+                passText: "I secure the meat to my chest. But the scent of blood has drawn a massive serpent!", 
+                failText: "The knot slips! As I struggle, a giant serpent rears up to claim the meat! I lose 3 Vitality!", 
+                passScene: "summit_1", failEnemy: "Valley Serpent", failHp: 30, failHpLoss: 3, forceCombat: "Valley Serpent", forceCombatHp: 30, goldReward: 50,
+                bossIntro: "A low, sickening hiss echoes through the chasm, vibrating against the diamond-crusted walls. The ground trembles beneath my feet as scales thick as iron shields scrape against the jagged stones. From the darkest, deepest fissure of the valley, a titan of the earth slithers forth. Its eyes are unblinking voids of ancient malice, and venom drips from fangs the size of scimitars, melting the very rocks below. There is nowhere to run!" 
+            },
+            { 
+                btnText: "Hide underneath the carcass and hold on tight", 
+                reqStat: "agility", targetCheck: 14, 
+                passText: "I slide under the meat perfectly. But a serpent slithers up to contest the meal!", 
+                failText: "I tumble out from under the meat just as a giant serpent attacks! I lose 3 Vitality!", 
+                passScene: "summit_1", failEnemy: "Valley Serpent", failHp: 30, failHpLoss: 3, forceCombat: "Valley Serpent", forceCombatHp: 30, goldReward: 50,
+                bossIntro: "A low, sickening hiss echoes through the chasm, vibrating against the diamond-crusted walls. The ground trembles beneath my feet as scales thick as iron shields scrape against the jagged stones. From the darkest, deepest fissure of the valley, a titan of the earth slithers forth. Its eyes are unblinking voids of ancient malice, and venom drips from fangs the size of scimitars, melting the very rocks below. There is nowhere to run!" 
+            }
+        ]
+    },
+    "summit_1": {
+        image: "summit_bargain",
+        text: `<p class="story-paragraph">The eagle's talons pierced the meat just inches from my chest, and with a heave of its mighty wings, we were torn from the valley floor. The freezing wind whipped my face as we soared to the highest peak.</p>
+               <p class="story-paragraph">The moment the bird dropped its prize, a cacophony of banging pots and frantic shouts erupted from the rocks, driving the terrified eagle away. I untied myself, my fine clothes soaked in sheep's blood, and stood breathless on the summit. A local merchant sprinted toward the carcass, but upon finding a blood-drenched man instead of diamonds, he fell to his knees, screaming in horror, thinking me a ghoul of the mountain.</p>`,
+        choices: [
+            { btnText: "Speak calmly and respectfully to prove I am human", reqStat: "charisma", targetCheck: 8, passText: "The merchant lowers his guard, marveling at my survival.", failText: "I stammer wildly. The merchant strikes me! I lose 3 Vitality before he stops.", passScene: "summit_2", failScene: "summit_2", failHpLoss: 3, goldReward: 20 },
+            { btnText: "Stand tall and display my physical might so he respects me", reqStat: "strength", targetCheck: 8, passText: "He recognizes a fellow survivor and lowers his weapon.", failText: "He misinterprets my stance as an attack and hits me! I lose 3 Vitality.", passScene: "summit_2", failScene: "summit_2", failHpLoss: 3, goldReward: 20 }
+        ]
+    },
+    "summit_2": {
+        image: "summit_bargain",
+        text: `<p class="story-paragraph">"Have no fear!" I cried out, holding my hands high. "I am a man, and a merchant of Baghdad. My survival is a marvel, and I have brought you more wealth from the belly of that valley than any bird could ever carry!"</p>
+               <p class="story-paragraph">I reached into my bloodied robes and drew out a handful of the largest, most flawless diamonds the sun had ever touched. The merchant's terror melted instantly, replaced by a wide-eyed, breathless wonder. As he stared at the glittering fortune, I saw the gears turning in his head. I quickly offered to share the haul, provided he guarantee my safe passage back to the port of Basra.</p>`,
+        choices: [
+            { 
+                btnText: "Negotiate the terms of passage with eloquence", 
+                reqStat: "charisma", targetCheck: 14, 
+                passText: "He agrees, but insists on testing my mettle in a duel of honor first!", 
+                failText: "The greedy merchant eyes my diamonds with suspicion and attacks! I lose 3 Vitality!", 
+                passScene: "baghdad_return", failEnemy: "Suspicious Merchant", 
+                failHp: 35, failHpLoss: 3, forceCombat: "Suspicious Merchant", forceCombatHp: 35, goldReward: 100,
+                bossIntro: "The merchant’s facade drops, replaced by a gaze of naked, murderous greed. He slowly draws a curved, jewel-encrusted scimitar. 'The mountain claims many lives, traveler,' he sneers. 'And the world will merely think the beasts took you.' He steps over the carcass, eyes locked on my diamonds." 
+            },
+            { 
+                btnText: "Threaten him with my blade if he refuses the deal", 
+                reqStat: "strength", targetCheck: 15, 
+                passText: "He respects my boldness, but demands a duel to prove I am worthy!", 
+                failText: "He takes offense to my threat and draws his sword, striking me for 3 Vitality!", 
+                passScene: "baghdad_return", failEnemy: "Suspicious Merchant", 
+                failHp: 35, failHpLoss: 3, forceCombat: "Suspicious Merchant", forceCombatHp: 35, goldReward: 100,
+                bossIntro: "The merchant’s facade drops, replaced by a gaze of naked, murderous greed. He slowly draws a curved, jewel-encrusted scimitar. 'The mountain claims many lives, traveler,' he sneers. 'And the world will merely think the beasts took you.' He steps over the carcass, eyes locked on my diamonds." 
+            }
+        ]
+    },
+    "baghdad_return": {
+        image: "baghdad_return",
+        text: `<p class="story-paragraph">The voyage back to Basra was long, but the weight of the diamonds in my chest kept my spirits soaring. From there, I journeyed onward to my beloved Baghdad, the House of Peace, bringing with me fine camphor, aloeswood, and wealth beyond imagination.</p>
+               <p class="story-paragraph">I did not hoard this fortune; I gave generously to widows and orphans, clothed the poor of my quarter, and showered my loyal friends with gifts. "This was the end of my second voyage," I told Sinbad the Porter, gesturing to the lavish feast before us. "The lesson is written not in the stars, but in the hands of the man who refuses to despair."</p>`,
+        choices: [{ btnText: "Reflect upon my fortunes", reqStat: "charisma", targetCheck: 1, passText: "Between the wealthy merchant and the humble porter, a bond is formed.", failText: "", passScene: "ending", goldReward: 500 }]
+    },
+    "ending": {
+        image: "baghdad_return",
+        text: `<p class="story-paragraph" style="text-align:center; font-family:'Cinzel Decorative', serif; font-size:14px; color:#8b0000;">✦ THE VOYAGE CONCLUDES ✦</p>
+               <p class="story-paragraph">At the story's end, Sinbad the Sailor and Sinbad the Porter remained friends, bound by love and joy for all their lives — until there came to them the feller of delights, the parter of ways, wrecker of castles and builder of tombs, the cup of death.</p>`,
+        choices: []
+    }
+};
+// ============================================================
+//  GLOBAL STATE
+// ============================================================
+let hp = 25, maxHp = 25, gold = 0, fate = 1;
+let stats = { strength: 1, agility: 1, charisma: 1 }; 
+let currentScene = "intro_1", currentEnemyName = "", enemyHP = 0, enemyMaxHP = 0, pendingNextScene = "";
+let goldLedger = [], isTyping = false, skipTyping = false, successCount = 0;
+let statPoints = 3; 
+let dodgeCooldown = 0, trickCount = 0; // Added trickCount here!
+
+// ============================================================
+//  CORE FUNCTIONS
+// ============================================================
+function openCharacterCreation() {
+    document.getElementById('start-screen').style.display = 'none';
+    document.getElementById('manuscript-title').style.display = 'block';
+    document.getElementById('char-creation').style.display = 'block';
+}
+function adjustStat(stat, amount) {
+    if (amount > 0 && statPoints > 0) { 
+        stats[stat]++; 
+        statPoints--; 
+    }
+    else if (amount < 0 && stats[stat] > 1) { 
+        stats[stat]--; 
+        statPoints++; 
+    }
+    document.getElementById(`alloc-${stat.substring(0,3)}`).textContent = stats[stat];
+    document.getElementById('points-left').textContent = statPoints;
+    document.getElementById('begin-voyage-btn').style.display = (statPoints === 0) ? 'block' : 'none';
+}
+
+function startVoyage() {
+    document.getElementById('char-creation').style.display = 'none';
+    document.getElementById('main-game-wrapper').style.display = 'block';
+    document.getElementById('str-v').textContent = stats.strength;
+    document.getElementById('agi-v').textContent = stats.agility;
+    document.getElementById('cha-v').textContent = stats.charisma;
+    updateUI(); 
+    loadScene("intro_1");
+}
+
+function updateUI() {
+    document.getElementById('hp-display').textContent = hp + '/' + maxHp;
+    document.getElementById('gold-display').textContent = gold;
+    for (let i = 0; i < 3; i++) {
+        const pip = document.getElementById('fate-' + i);
+        if (pip) pip.className = 'fate-pip' + (i < fate ? '' : ' empty');
+    }
+    const playerFill = document.getElementById('player-hp-fill');
+    if (playerFill) playerFill.style.width = Math.max(0, (hp / maxHp) * 100) + '%';
+    document.getElementById('combat-player-hp').textContent = hp;
+}
+
+function loadScene(sceneId) {
+    currentScene = sceneId;
+    const scene = storyData[sceneId];
+    if (!scene) return;
+
+    const imgDiv = document.getElementById('scene-image');
+    if (scene.image) {
+        imgDiv.style.display = 'block';
+        imgDiv.innerHTML = `<img src="story_${scene.image}.jpg" style="width:100%; height:100%; object-fit:contain !important;">`;
+    } else {
+        imgDiv.style.display = 'none';
+        imgDiv.innerHTML = '';
+    }
+
+    document.getElementById('choices-container').innerHTML = '';
+    const log = document.getElementById('story-log');
+    log.innerHTML = '';
+    const entry = document.createElement('div');
+    entry.className = 'fade-in';
+    log.appendChild(entry);
+
+    typeHTML(entry, scene.text, 8, () => {
+        if (scene.choices && scene.choices.length > 0) renderChoices(sceneId, scene.choices);
+        else if (sceneId === 'ending') renderEnding();
+    });
+    scrollToBottom();
+}
+
+function renderChoices(sceneId, choices) {
+    const box = document.getElementById('choices-container');
+    box.innerHTML = '';
+    choices.forEach((ch, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'choice-btn fade-in';
+        btn.style.animationDelay = (i * 0.1) + 's';
+        
+        const statMod = stats[ch.reqStat] || 0;
+        const statKey = ch.reqStat ? ch.reqStat.toUpperCase().substring(0,3) : '';
+        
+        // Adds the math back to the button!
+        btn.innerHTML = ch.btnText + `<br><span style="font-size:13px; color:var(--lapis); font-weight:bold; font-style:italic;">[Test ${statKey} · 1d20 + ${statMod} vs Target ${ch.targetCheck}]</span>`;
+        btn.onclick = () => handleChoice(sceneId, i);
+        box.appendChild(btn);
+    });
+}
+
+function renderEnding() {
+    const box = document.getElementById('choices-container');
+    box.innerHTML = `<div class="game-over-text fade-in">
+        <p style="font-family:'Cinzel Decorative',serif; font-size:11px; letter-spacing:3px; color:#b8860b; text-transform:uppercase; margin-bottom:10px;">Voyage Complete</p>
+        <button class="choice-btn continue-btn" onclick="showFinalLedger()">View Final Ledger</button>
+        <button class="choice-btn" onclick="location.reload()" style="margin-top:8px; text-align:center;">Set Sail Again</button>
+    </div>`;
+}
+
+function rollDice(modifier) { return Math.floor(Math.random() * 20) + 1 + modifier; }
+
+function handleChoice(sceneId, choiceIndex) {
+    const box = document.getElementById('choices-container');
+    box.innerHTML = `<button class="choice-btn roll-btn" onclick="triggerRollAnimation('${sceneId}', ${choiceIndex}, false)">🎲 Cast the Dice</button>`;
+    scrollToBottom();
+}
+
+function triggerRollAnimation(sceneId, choiceIndex, isFateReroll) {
+    const box = document.getElementById('choices-container');
+    let count = 0;
+    const interval = setInterval(() => {
+        box.innerHTML = `<button class="choice-btn rolling-btn">🎲 Rolling… [ ${Math.floor(Math.random() * 20) + 1} ] 🎲</button>`;
+        count++;
+        if (count > 12) { 
+            clearInterval(interval); 
+            resolveRoll(sceneId, choiceIndex, isFateReroll); 
+        }
+    }, 80);
+}
+
+function resolveRoll(sceneId, choiceIndex, isFateReroll) {
+    const choice = storyData[sceneId].choices[choiceIndex];
+    const statVal = stats[choice.reqStat] || 0;
+    const rawRoll = Math.floor(Math.random() * 20) + 1;
+    const total = rawRoll + statVal;
+    pendingNextScene = choice.passScene;
+
+    const log = document.getElementById('story-log');
+    const box = document.getElementById('choices-container');
+    box.innerHTML = '';
+    const entry = document.createElement('div');
+    entry.className = 'fade-in';
+    log.appendChild(entry);
+
+    let html = '';
+    if (isFateReroll) html += buildSinbadDialogue("It is written in the stars — but a man may yet steer his fate!");
+    
+    // THIS LINE BRINGS BACK THE ROLL RESULT BOX!
+    html += `<div class="roll-result-box">Rolled: ${rawRoll} + ${choice.reqStat.toUpperCase().substring(0,3)} (${statVal}) = <strong>${total}</strong> &nbsp;vs&nbsp; Target ${choice.targetCheck}</div>`;
+
+    if (total >= choice.targetCheck) {
+        successCount++; 
+        if (choice.goldReward > 0) {
+            gold += choice.goldReward;
+            goldLedger.push({ desc: `Spoils at ${sceneId.replace(/_/g,' ')}`, amount: choice.goldReward });
+            showLedger(); // Updates the ledger visually!
+        }
+        
+        let quip = sinbadQuips[Math.floor(Math.random() * sinbadQuips.length)];
+        html += buildSinbadDialogue(quip);
+        
+        if (successCount % 3 === 0) {
+            html += `<div class="story-result-pass">✓ Success — ${choice.passText}</div>`;
+            typeHTML(entry, html, 12, () => {
+                box.innerHTML = `
+                    <div style="background:var(--gold-light); color:var(--lapis); padding:15px; border: 2px solid var(--gold); text-align:center;">
+                        <strong style="font-family:'Cinzel Decorative'; font-size:18px;">✦ I GROW WISER ✦</strong><br>
+                        <p style="margin:10px 0;">Choose a stat to increase by 1:</p>
+                        <button class="choice-btn" style="background:#fff; text-align:center;" onclick="applyLevelUp('strength', ${choiceIndex}, '${sceneId}')">⚔ +1 Strength</button>
+                        <button class="choice-btn" style="background:#fff; text-align:center;" onclick="applyLevelUp('agility', ${choiceIndex}, '${sceneId}')">🛡 +1 Agility</button>
+                        <button class="choice-btn" style="background:#fff; text-align:center;" onclick="applyLevelUp('charisma', ${choiceIndex}, '${sceneId}')">🪵 +1 Charisma</button>
+                    </div>`;
+                scrollToBottom();
+            });
+        } else {
+            html += `<div class="story-result-pass">✓ Success — ${choice.passText}</div>`;
+            typeHTML(entry, html, 12, () => { proceedAfterRoll(sceneId, choiceIndex); scrollToBottom(); });
+        }
+    } else {
+        // Apply the HP penalty
+        if (choice.failHpLoss) { hp = Math.max(0, hp - choice.failHpLoss); updateUI(); }
+        
+        html += `<div class="story-result-fail">✗ Failure — ${choice.failText}</div>`;
+        
+        typeHTML(entry, html, 12, () => {
+            // NEW CHECK: Did Sinbad die from the trap?
+            if (hp <= 0) {
+                box.innerHTML = `
+                    <div style="text-align:center; padding:15px; border: 2px solid var(--ruby-bright); background: rgba(139,26,26,0.1);">
+                        <strong style="color:var(--ruby-bright); font-size:18px; font-family:'Cinzel Decorative';">✦ I HAVE FALLEN ✦</strong>
+                        <p style="margin:10px 0; color:var(--ink);">My wounds are too severe. The voyage ends here in the dirt.</p>
+                        <button class="choice-btn fate-btn" style="text-align:center;" onclick="location.reload()">Set Sail Again</button>
+                    </div>`;
+            } 
+            // If still alive, offer Fate or Combat
+            else if (fate > 0) {
+                box.innerHTML = `
+                    <button class="choice-btn fate-btn" onclick="useFate('${sceneId}', ${choiceIndex})">✦ Invoke Qadar — Spend 1 Fate to Reroll (${fate} remaining)</button>
+                    <button class="choice-btn combat-enter-btn" onclick="acceptFailure('${sceneId}', ${choiceIndex})">Accept Fate</button>
+                `;
+            } else {
+                acceptFailure(sceneId, choiceIndex);
+            }
+            scrollToBottom();
+        });
+    }
+    updateUI();
+}
+
+function proceedAfterRoll(sceneId, choiceIndex) {
+    const choice = storyData[sceneId].choices[choiceIndex];
+    const box = document.getElementById('choices-container');
+    if (choice.forceCombat) {
+        box.innerHTML = `
+            <p style="color: var(--ruby-bright); font-style: italic; text-align: center; margin: 15px 0;">
+                ${choice.bossIntro}
+            </p>
+            <button class="choice-btn combat-enter-btn" onclick="startCombat('${choice.forceCombat}', ${choice.forceCombatHp})">⚔ Enter Combat</button>`;
+    } else {
+        box.innerHTML = `<button class="choice-btn continue-btn" onclick="loadScene('${choice.passScene}')">Continue the Voyage…</button>`;
+    }
+}
+
+function acceptFailure(sceneId, choiceIndex) {
+    const choice = storyData[sceneId].choices[choiceIndex];
+    const box = document.getElementById('choices-container');
+    if (choice.failEnemy) {
+        box.innerHTML = `
+            <p style="color: var(--ruby-bright); font-style: italic; text-align: center; margin: 15px 0;">
+                ${choice.bossIntro || "My failure has drawn unwanted attention. There is no escape now—only battle!"}
+            </p>
+            <button class="choice-btn combat-enter-btn" onclick="startCombat('${choice.failEnemy}', ${choice.failHp})">⚔ Enter Combat</button>`;
+    } else {
+        box.innerHTML = `<button class="choice-btn continue-btn" onclick="loadScene('${choice.failScene}')">Continue…</button>`;
+    }
+}
+
+function applyLevelUp(stat, choiceIndex, sceneId) {
+    stats[stat]++;
+    document.getElementById(stat.substring(0,3) + '-v').textContent = stats[stat];
+    updateUI();
+    proceedAfterRoll(sceneId, choiceIndex);
+}
+
+function useFate(sceneId, choiceIndex) {
+    fate--; 
+    const choice = storyData[sceneId].choices[choiceIndex];
+    if (choice.failHpLoss) hp += choice.failHpLoss; // refund HP if rerolled
+    updateUI(); 
+    triggerRollAnimation(sceneId, choiceIndex, true);
+}
+
+// ============================================================
+//  COMBAT ENGINE
+// ============================================================
+function flashSprite(elementId) {
+    const el = document.getElementById(elementId);
+    el.classList.add('hit-flash', 'shake');
+    setTimeout(() => el.classList.remove('hit-flash', 'shake'), 300);
+}
+
+function startCombat(name, startHP) {
+    currentEnemyName = name; 
+    enemyHP = startHP; 
+    enemyMaxHP = startHP;
+    const assets = COMBAT_ASSETS.enemies[name];
+
+    document.getElementById('combat-arena').style.backgroundImage = `url('${assets.bg}')`;
+    const eSprite = document.getElementById('active-enemy-sprite');
+    eSprite.src = assets.idle;
+    
+    if (assets.shouldFlip) {
+        eSprite.classList.add('flip-horizontal');
+    } else {
+        eSprite.classList.remove('flip-horizontal');
+    }
+
+    document.getElementById('player-sprite').src = COMBAT_ASSETS.player.idle;
+    document.getElementById('enemy-name-display').textContent = name;
+    document.getElementById('combat-enemy-hp').textContent = enemyHP;
+    document.getElementById('combat-log').innerHTML = `The <strong>${name}</strong> lunges toward me!`;
+    
+    document.getElementById('combat-actions').style.display = 'block';
+    document.getElementById('combat-actions').style.pointerEvents = 'auto'; // Re-enable buttons!
+    
+    document.getElementById('game-container').style.display = 'none';
+    document.getElementById('combat-container').style.display = 'block';
+    // Reset Dodge at start of combat
+    dodgeCooldown = 0; 
+    trickCount = 0;
+    const dBtn = document.getElementById('dodge-btn');
+    dBtn.disabled = false;
+    dBtn.innerHTML = "🛡 DODGE (AGI)";
+    dBtn.style.opacity = "1";
+    updateUI();
+}
+
+async function handleCombatChoice(type) {
+    const log = document.getElementById('combat-log');
+    const actions = document.getElementById('combat-actions');
+    const pSprite = document.getElementById('player-sprite');
+    const eSprite = document.getElementById('active-enemy-sprite');
+    const assets = COMBAT_ASSETS.enemies[currentEnemyName];
+
+    actions.style.pointerEvents = 'none';
+    let dodgeActive = false;
+    let enemyPenalty = 0;
+
+    // 1. PLAYER TURN
+    if (type === 'strike') {
+        if (dodgeCooldown > 0) dodgeCooldown--;
+        const roll = rollDice(stats.strength);
+        pSprite.src = COMBAT_ASSETS.player.attack[Math.floor(Math.random() * 2)];
+        
+        if (roll >= 5) { 
+            let dmg = Math.floor(Math.random() * 4) + 4;
+            enemyHP = Math.max(0, enemyHP - dmg);
+            log.innerHTML = `I strike! <span style="color:#2ecc71">${dmg} damage</span> dealt.`;
+            flashSprite('active-enemy-sprite');
+        } else {
+            log.innerHTML = `I swing, but the ${currentEnemyName} shifts out of the way!`;
+        }
+    } else if (type === 'dodge') {
+        dodgeCooldown = 2; 
+        pSprite.src = COMBAT_ASSETS.player.dodge;
+        const roll = rollDice(stats.agility);
+        if (roll >= 6) {
+            dodgeActive = true;
+            // 2 to 6 HP Heal
+            let heal = Math.floor(Math.random() * 4) + 3; 
+            hp = Math.min(maxHp, hp + heal); 
+            log.innerHTML = `I backflip away! I catch my breath <span style="color:#2ecc71">(+${heal} HP)</span> and prepare to dodge.`;
+        } else {
+            log.innerHTML = `I try to dodge, but the terrain is treacherous!`;
+        }
+    } else if (type === 'trick') {
+        if (dodgeCooldown > 0) dodgeCooldown--;
+        pSprite.src = COMBAT_ASSETS.player.trick;
+        const roll = rollDice(stats.charisma);
+        
+        if (roll >= 5) {
+            // Math.max ensures the penalty shrinks, but NEVER drops below 1!
+            let calculatedPenalty = Math.max(1, (stats.charisma + 1) - trickCount);
+            
+            enemyPenalty = calculatedPenalty;
+            enemyHP = Math.max(0, enemyHP - 2); 
+            
+            // Give a cool custom message if the boss has caught on but still flinches
+            if (calculatedPenalty === 1 && trickCount > 0) {
+                log.innerHTML = `I hurl a branch! The ${currentEnemyName} is getting wise, but still flinches! <span style="color:#f0c040">(Enemy damage reduced by 1 next turn!)</span>`;
+            } else {
+                log.innerHTML = `I hurl a branch! The ${currentEnemyName} is distracted! <span style="color:#f0c040">(Enemy damage reduced by ${enemyPenalty} next turn!)</span>`;
+            }
+            
+            flashSprite('active-enemy-sprite');
+            trickCount++; // Increase the count so the trick is weaker next time
+        } else {
+            log.innerHTML = `My trick fails to fool the beast!`;
+        }
+    }
+
+    updateUI();
+    document.getElementById('enemy-hp-fill').style.width = (enemyHP / enemyMaxHP * 100) + '%';
+    document.getElementById('combat-enemy-hp').textContent = enemyHP;
+
+    await new Promise(r => setTimeout(r, 1200));
+    
+    // ENEMY DIES
+    if (enemyHP <= 0) {
+        eSprite.src = assets.death;
+        pSprite.src = COMBAT_ASSETS.player.victory;
+        log.innerHTML += `<br><strong style="color:#daa520">✦ VICTORY ✦</strong>`;
+        setTimeout(() => endCombat('win'), 3000); // Wait 3 seconds to watch death
+        return; 
+    }
+
+    pSprite.src = COMBAT_ASSETS.player.idle; // Reset player to idle 
+
+    // 2. ENEMY TURN
+    let isSpecial = Math.random() < 0.3; // 30% chance for special attack
+    eSprite.src = isSpecial ? assets.special : assets.attack;
+    
+    log.innerHTML += `<br>The ${currentEnemyName} attacks!`;
+    await new Promise(r => setTimeout(r, 800));
+
+    let naturalDodgeChance = 5 + (stats.agility * 5); 
+    let enemyHitRoll = Math.floor(Math.random() * 100) + 1;
+
+    if (dodgeActive) {
+        log.innerHTML += `<br>I avoid the blow completely! <span style="color:#2ecc71">(0 Damage)</span>`;
+    } else if (enemyHitRoll <= naturalDodgeChance) {
+        log.innerHTML += `<br>My reflexes save me! The beast's attack misses!`;
+    } else {
+        let dmg = Math.floor(Math.random() * 3) + 2;
+        if (isSpecial) dmg += 3; 
+        
+        // Apply the Charisma Trick penalty to the damage!
+        if (enemyPenalty > 0) dmg = Math.max(0, dmg - enemyPenalty); 
+        
+        hp = Math.max(0, hp - dmg);
+        log.innerHTML += `<br>I take <span style="color:#e74c3c">${dmg} damage</span>${isSpecial ? " from a devastating strike" : ""}!`;
+        flashSprite('player-sprite');
+    }
+
+    updateUI();
+    await new Promise(r => setTimeout(r, 1200));
+    eSprite.src = assets.idle;
+
+    // PLAYER DIES
+    if (hp <= 0) {
+        pSprite.src = COMBAT_ASSETS.player.death;
+        log.innerHTML += `<br><strong style="color:#e74c3c">✦ I HAVE FALLEN ✦</strong>`;
+        setTimeout(() => endCombat('lose'), 3000); 
+    } else {
+        actions.style.pointerEvents = 'auto'; 
+        // Cooldown button visual update
+        const dBtn = document.getElementById('dodge-btn');
+        if (dodgeCooldown > 0) {
+            dBtn.disabled = true;
+            dBtn.innerHTML = "🛡 DODGE (Recharging...)";
+            dBtn.style.opacity = "0.5";
+        } else {
+            dBtn.disabled = false;
+            dBtn.innerHTML = "🛡 DODGE (AGI)";
+            dBtn.style.opacity = "1";
+        }
+    }
+}
+
+function endCombat(result) {
+    document.getElementById('combat-container').style.display = 'none';
+    document.getElementById('game-container').style.display = 'block';
+
+    const log = document.getElementById('story-log');
+    const box = document.getElementById('choices-container');
+    const entry = document.createElement('div');
+    entry.className = 'fade-in';
+    log.appendChild(entry);
+
+    if (result === 'win') {
+        typeHTML(entry, `<div class="story-result-pass">⚔ I prevailed in combat, surviving the beast's fury!</div>`, 15, () => {
+            box.innerHTML = `<button class="choice-btn continue-btn" onclick="loadScene('${pendingNextScene}')">Continue the Voyage…</button>`;
+            scrollToBottom();
+        });
+    } else {
+        // NEW: This now uses the exact same epic red box design as the trap death!
+        typeHTML(entry, `<p style="color: var(--ruby-bright); font-style: italic;">The beast has bested me...</p>`, 15, () => {
+            box.innerHTML = `
+                <div style="text-align:center; padding:15px; border: 2px solid var(--ruby-bright); background: rgba(139,26,26,0.1);">
+                    <strong style="color:var(--ruby-bright); font-size:18px; font-family:'Cinzel Decorative';">✦ I HAVE FALLEN ✦</strong>
+                    <p style="margin:10px 0; color:var(--ink);">My restless soul departs for distant shores unknown. The voyage ends here.</p>
+                    <button class="choice-btn fate-btn" style="text-align:center;" onclick="location.reload()">Set Sail Again</button>
+                </div>`;
+            scrollToBottom();
+        });
+    }
+    updateUI();
+}
+
+function showLedger() {
+    if (goldLedger.length === 0) return;
+    const panel = document.getElementById('ledger-panel');
+    const entries = document.getElementById('ledger-entries');
+    panel.style.display = 'block';
+    entries.innerHTML = '';
+    let total = 0;
+    goldLedger.forEach(e => {
+        total += e.amount;
+        const div = document.createElement('div');
+        div.className = 'ledger-entry';
+        div.innerHTML = `<span>${e.desc}</span><span class="amount">+${e.amount} ◈</span>`;
+        entries.appendChild(div);
+    });
+    const totalRow = document.createElement('div');
+    totalRow.className = 'ledger-entry';
+    totalRow.style.cssText = 'font-weight:600; border-top:1px solid #b8860b; margin-top:4px; padding-top:4px;';
+    totalRow.innerHTML = `<span>Total</span><span class="amount">${total} ◈</span>`;
+    entries.appendChild(totalRow);
+}
+
+function showFinalLedger() {
+    showLedger();
+    document.getElementById('ledger-panel').scrollIntoView({ behavior: 'smooth' });
+}
+
+function typeHTML(element, html, speed, callback) {
+    isTyping = true;
+    skipTyping = false;
+    element.innerHTML = '';
+    const temp = document.createElement('div');
+    temp.innerHTML = html;
+
+    document.getElementById('story-log').onclick = () => { if (isTyping) skipTyping = true; };
+
+    function processNodes(nodes, target, done) {
+        let i = 0;
+        function next() {
+            if (i >= nodes.length) { done && done(); return; }
+            const node = nodes[i++];
+            if (node.nodeType === 3) {
+                const text = node.textContent;
+                let j = 0;
+                const span = document.createTextNode('');
+                target.appendChild(span);
+                const t = setInterval(() => {
+                    if (skipTyping) {
+                        clearInterval(t);
+                        span.textContent = text;
+                        next();
+                    } else {
+                        span.textContent += text[j++];
+                        if (j >= text.length) { clearInterval(t); next(); }
+                    }
+                    scrollToBottom();
+                }, speed);
+            } else {
+                const clone = node.cloneNode(false);
+                target.appendChild(clone);
+                processNodes(Array.from(node.childNodes), clone, next);
+            }
+        }
+        next();
+    }
+
+    processNodes(Array.from(temp.childNodes), element, () => {
+        isTyping = false;
+        document.getElementById('story-log').onclick = null; 
+        callback && callback();
+        scrollToBottom();
+    });
+}
+
+const sinbadQuips = [
+    "Praise be to the Almighty, who preserves the faithful!",
+    "By the grace of God, my wits remain sharp!",
+    "A narrow escape! Fortune favors the bold.",
+    "My strength and cunning see me through once more!"
+];
+
+function buildSinbadDialogue(text) {
+    // Uses a real image now instead of the SVG code!
+    return `<div class="dialogue-entry">
+        <img src="sinbad_face.png" class="dialogue-avatar" style="object-fit:cover; border-radius:4px;">
+        <div class="dialogue-text">"${text}"</div>
+    </div>`;
+}
+
+function scrollToBottom() {
+    const log = document.getElementById('story-log');
+    log.scrollTop = log.scrollHeight;
+}
+
+</script>
+</body>
+</html>
