@@ -579,6 +579,10 @@
 </head>
 <body>
 
+<div id="pre-start-overlay" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #0d0905; z-index: 9999; display: flex; align-items: center; justify-content: center; cursor: pointer;" onclick="initGameAudio()">
+    <h2 style="font-family: 'Cinzel Decorative', serif; color: var(--gold); letter-spacing: 4px; text-shadow: 1px 1px 10px rgba(184,134,11,0.5); text-align: center;">✦ Click Anywhere to Enter ✦</h2>
+</div>
+
 <div id="scroll-wrapper">
     <div class="scroll-cap"></div>
 
@@ -630,7 +634,7 @@
             <div id="stats-panel">
                 <div class="stat-block">
                     <span class="stat-label">Vitality</span>
-                    <span class="stat-value hp" id="hp-display">25/25</span>
+                    <span class="stat-value hp" id="hp-display">30/30</span>
                 </div>
                 <div class="stat-block">
                     <span class="stat-label">Gold Dirhams</span>
@@ -652,6 +656,10 @@
 
             <div id="scene-image"></div>
             
+            <div id="annotation-panel">
+                <span id="annotation-text"></span>
+            </div>
+            
             <div class="ornamental-divider">✦ ✦ ✦</div>
             <p style="text-align:center; font-size:12px; color:#888; font-style:italic;">(Click text while typing to instantly read)</p>
             <div id="story-log"></div>
@@ -665,6 +673,19 @@
         </div>
     </div>
 
+    <div id="combat-tutorial-screen" style="display: none; background: var(--combat-bg); padding: 30px 25px; border: 3px solid var(--ruby-bright); position: relative; font-family: 'Cormorant Garamond', serif; color: var(--parchment); text-align: center; max-width: var(--scroll-width); margin: 0 auto;">
+        <h2 style="font-family: 'Cinzel Decorative', serif; font-size: 22px; color: var(--gold-light); letter-spacing: 3px; margin-bottom: 20px;">⚔ MANUAL OF ARMS ⚔</h2>
+        <p style="font-size: 16px; margin-bottom: 20px; font-style: italic;">Before you cross blades with the beasts of this world, you must understand your arsenal:</p>
+        
+        <div style="text-align: left; background: rgba(0,0,0,0.4); padding: 15px; border: 1px solid rgba(255,255,255,0.2); margin-bottom: 20px; line-height: 1.6; font-size: 15px;">
+            <p style="margin-bottom: 12px;"><strong style="color: #ff6b6b;">⚔ STRIKE (STR):</strong> Your standard attack. Higher <strong>Strength</strong> increases your accuracy. Hits reliably on a roll of 5+ and deals 4-7 damage.</p>
+            <p style="margin-bottom: 12px;"><strong style="color: #64b5f6;">🛡 DODGE (AGI):</strong> A risky evasive maneuver. Higher <strong>Agility</strong> makes this more likely to succeed and gives you a passive chance to dodge <em>any</em> attack! If successful, you avoid damage and <strong>heal 3-6 HP</strong>. <br><em style="color: #ccc; font-size: 13px;">(Requires a brief cooldown!)</em></p>
+            <p><strong style="color: #f0c040;">🪵 TRICK (CHA):</strong> Distract the enemy to weaken their next attack. Higher <strong>Charisma</strong> increases the amount of damage you reduce! <br><em style="color: #ccc; font-size: 13px;">(Beware: Bosses learn! Every time you use Trick in the same battle, it becomes less effective.)</em></p>
+        </div>
+        
+        <button class="choice-btn combat-enter-btn" onclick="startActualCombat()">Draw Your Blade</button>
+    </div>
+
     <div id="combat-container">
         <div class="combat-header">⚔ COMBAT ⚔</div>
         <div class="arena" id="combat-arena">
@@ -673,7 +694,7 @@
                 <div class="fighter-name">Sinbad</div>
                 <div class="hp-bar-container">
                     <div class="hp-bar"><div class="hp-fill player" id="player-hp-fill" style="width:100%"></div></div>
-                    <div class="hp-text player">HP: <span id="combat-player-hp">25</span>/25</div>
+                    <div class="hp-text player">HP: <span id="combat-player-hp">30</span>/30</div>
                 </div>
             </div>
             <div class="fighter">
@@ -742,6 +763,36 @@ const COMBAT_ASSETS = {
 // ============================================================
 
 const storyData = {
+    "prologue": {
+        image: null,
+        text: `<p class="story-paragraph">Before setting sail from the port of Basra, I spent one final evening in a bustling sailors' tavern. The air was thick with the smell of roasted lamb, sea salt, and the loud boasts of men seeking fortune.</p>
+               <div id="annotation-panel" style="display:block;">
+                   <span id="annotation-text">Welcome! When facing a challenge, you will choose an action based on your stats. The game rolls a 20-sided die (1d20) and adds your stat to beat a Target Number. Try a safe practice roll below!</span>
+               </div>`,
+        choices: [
+            { 
+                btnText: "Arm wrestle a burly deckhand for sport", 
+                reqStat: "strength", targetCheck: 5, 
+                passText: "I easily pin the sailor's arm to the table, winning a few cheers!", 
+                failText: "My grip slips, but the sailor laughs it off and buys me a drink anyway.", 
+                passScene: "intro_1", failScene: "intro_1", goldReward: 5 
+            },
+            { 
+                btnText: "Catch a falling mug of ale before it shatters", 
+                reqStat: "agility", targetCheck: 5, 
+                passText: "I snatch the heavy mug out of the air without spilling a single drop!", 
+                failText: "The mug shatters loudly, but the tavern keeper just sighs and sweeps it up.", 
+                passScene: "intro_1", failScene: "intro_1", goldReward: 5 
+            },
+            { 
+                btnText: "Charm the tavern keeper for a free meal", 
+                reqStat: "charisma", targetCheck: 5, 
+                passText: "My silver tongue earns me a platter of the finest roasted lamb!", 
+                failText: "He isn't amused by my jokes, but he hands me a stale piece of bread.", 
+                passScene: "intro_1", failScene: "intro_1", goldReward: 5 
+            }
+        ]
+    },
     "intro_1": {
         image: null,
         text: `<p class="story-paragraph">When I had lived some time in Baghdad, feasting upon the wealth of my first voyage, the comforts of the city began to feel like a gilded cage. The scent of exotic spices in the bazaar only stoked the fires of my restless soul. "My life was one of unalloyed delight," I told my guests, "until a longing grew in me to cross the salt sea and trade once more."</p>
@@ -854,15 +905,54 @@ const storyData = {
         choices: []
     }
 };
+
 // ============================================================
 //  GLOBAL STATE
 // ============================================================
-let hp = 25, maxHp = 25, gold = 0, fate = 1;
+let hp = 30, maxHp = 30, gold = 0, fate = 1;
 let stats = { strength: 1, agility: 1, charisma: 1 }; 
 let currentScene = "intro_1", currentEnemyName = "", enemyHP = 0, enemyMaxHP = 0, pendingNextScene = "";
 let goldLedger = [], isTyping = false, skipTyping = false, successCount = 0;
 let statPoints = 3; 
-let dodgeCooldown = 0, trickCount = 0; // Added trickCount here!
+let dodgeCooldown = 0, trickCount = 0; 
+let hasSeenCombatTutorial = false;
+let pendingCombatName = "", pendingCombatHP = 0;
+
+// ============================================================
+//  AUDIO CONTROLLER
+// ============================================================
+const sfx = {
+    // Background Music (Loops)
+    title: new Audio('bgm_title.mp3'),
+    story: new Audio('bgm_story.mp3'),
+    combat: new Audio('bgm_combat.mp3'), 
+    
+    // UI Sound Effects (Plays once)
+    dice: new Audio('sfx_dice.mp3'),
+    success: new Audio('sfx_success.mp3'),
+    fail: new Audio('sfx_fail.mp3'),
+    
+    // Jingles (Plays once)
+    battle_victory: new Audio('sfx_battle_win.mp3'), 
+    game_victory: new Audio('sfx_game_win.mp3'), 
+    gameover: new Audio('sfx_gameover.mp3') 
+};
+
+// Set volumes and loops
+sfx.title.loop = true;  sfx.title.volume = 0.4;
+sfx.story.loop = true;  sfx.story.volume = 0.3;
+sfx.combat.loop = true; sfx.combat.volume = 0.4;
+sfx.dice.volume = 1.0;
+sfx.success.volume = 0.5; 
+sfx.fail.volume = 0.7;
+sfx.battle_victory.volume = 0.8;
+sfx.game_victory.volume = 1.0; 
+sfx.gameover.volume = 0.8;
+
+function initGameAudio() {
+    document.getElementById('pre-start-overlay').style.display = 'none';
+    sfx.title.play();
+}
 
 // ============================================================
 //  CORE FUNCTIONS
@@ -872,6 +962,7 @@ function openCharacterCreation() {
     document.getElementById('manuscript-title').style.display = 'block';
     document.getElementById('char-creation').style.display = 'block';
 }
+
 function adjustStat(stat, amount) {
     if (amount > 0 && statPoints > 0) { 
         stats[stat]++; 
@@ -893,7 +984,11 @@ function startVoyage() {
     document.getElementById('agi-v').textContent = stats.agility;
     document.getElementById('cha-v').textContent = stats.charisma;
     updateUI(); 
-    loadScene("intro_1");
+    
+    sfx.title.pause();
+    sfx.story.play();
+    
+    loadScene("prologue");
 }
 
 function updateUI() {
@@ -910,6 +1005,13 @@ function updateUI() {
 
 function loadScene(sceneId) {
     currentScene = sceneId;
+    
+    if (sceneId === 'ending') {
+        sfx.story.pause();
+        sfx.game_victory.currentTime = 0;
+        sfx.game_victory.play();
+    }
+
     const scene = storyData[sceneId];
     if (!scene) return;
 
@@ -921,6 +1023,8 @@ function loadScene(sceneId) {
         imgDiv.style.display = 'none';
         imgDiv.innerHTML = '';
     }
+
+    document.getElementById('annotation-panel').style.display = (sceneId === 'prologue') ? 'block' : 'none';
 
     document.getElementById('choices-container').innerHTML = '';
     const log = document.getElementById('story-log');
@@ -947,7 +1051,6 @@ function renderChoices(sceneId, choices) {
         const statMod = stats[ch.reqStat] || 0;
         const statKey = ch.reqStat ? ch.reqStat.toUpperCase().substring(0,3) : '';
         
-        // Adds the math back to the button!
         btn.innerHTML = ch.btnText + `<br><span style="font-size:13px; color:var(--lapis); font-weight:bold; font-style:italic;">[Test ${statKey} · 1d20 + ${statMod} vs Target ${ch.targetCheck}]</span>`;
         btn.onclick = () => handleChoice(sceneId, i);
         box.appendChild(btn);
@@ -974,6 +1077,10 @@ function handleChoice(sceneId, choiceIndex) {
 function triggerRollAnimation(sceneId, choiceIndex, isFateReroll) {
     const box = document.getElementById('choices-container');
     let count = 0;
+    
+    sfx.dice.currentTime = 0; 
+    sfx.dice.play();
+    
     const interval = setInterval(() => {
         box.innerHTML = `<button class="choice-btn rolling-btn">🎲 Rolling… [ ${Math.floor(Math.random() * 20) + 1} ] 🎲</button>`;
         count++;
@@ -1001,15 +1108,17 @@ function resolveRoll(sceneId, choiceIndex, isFateReroll) {
     let html = '';
     if (isFateReroll) html += buildSinbadDialogue("It is written in the stars — but a man may yet steer his fate!");
     
-    // THIS LINE BRINGS BACK THE ROLL RESULT BOX!
     html += `<div class="roll-result-box">Rolled: ${rawRoll} + ${choice.reqStat.toUpperCase().substring(0,3)} (${statVal}) = <strong>${total}</strong> &nbsp;vs&nbsp; Target ${choice.targetCheck}</div>`;
 
     if (total >= choice.targetCheck) {
+        sfx.success.currentTime = 0;
+        sfx.success.play();
+        
         successCount++; 
         if (choice.goldReward > 0) {
             gold += choice.goldReward;
             goldLedger.push({ desc: `Spoils at ${sceneId.replace(/_/g,' ')}`, amount: choice.goldReward });
-            showLedger(); // Updates the ledger visually!
+            showLedger(); 
         }
         
         let quip = sinbadQuips[Math.floor(Math.random() * sinbadQuips.length)];
@@ -1033,14 +1142,19 @@ function resolveRoll(sceneId, choiceIndex, isFateReroll) {
             typeHTML(entry, html, 12, () => { proceedAfterRoll(sceneId, choiceIndex); scrollToBottom(); });
         }
     } else {
-        // Apply the HP penalty
+        sfx.fail.currentTime = 0;
+        sfx.fail.play();
+
         if (choice.failHpLoss) { hp = Math.max(0, hp - choice.failHpLoss); updateUI(); }
         
         html += `<div class="story-result-fail">✗ Failure — ${choice.failText}</div>`;
         
         typeHTML(entry, html, 12, () => {
-            // NEW CHECK: Did Sinbad die from the trap?
             if (hp <= 0) {
+                sfx.story.pause();
+                sfx.gameover.currentTime = 0;
+                sfx.gameover.play();
+
                 box.innerHTML = `
                     <div style="text-align:center; padding:15px; border: 2px solid var(--ruby-bright); background: rgba(139,26,26,0.1);">
                         <strong style="color:var(--ruby-bright); font-size:18px; font-family:'Cinzel Decorative';">✦ I HAVE FALLEN ✦</strong>
@@ -1048,7 +1162,6 @@ function resolveRoll(sceneId, choiceIndex, isFateReroll) {
                         <button class="choice-btn fate-btn" style="text-align:center;" onclick="location.reload()">Set Sail Again</button>
                     </div>`;
             } 
-            // If still alive, offer Fate or Combat
             else if (fate > 0) {
                 box.innerHTML = `
                     <button class="choice-btn fate-btn" onclick="useFate('${sceneId}', ${choiceIndex})">✦ Invoke Qadar — Spend 1 Fate to Reroll (${fate} remaining)</button>
@@ -1116,6 +1229,27 @@ function flashSprite(elementId) {
 }
 
 function startCombat(name, startHP) {
+    if (!hasSeenCombatTutorial) {
+        pendingCombatName = name;
+        pendingCombatHP = startHP;
+        document.getElementById('game-container').style.display = 'none';
+        document.getElementById('combat-tutorial-screen').style.display = 'block';
+        return; 
+    }
+    startActualCombat(name, startHP);
+}
+
+function startActualCombat(name = pendingCombatName, startHP = pendingCombatHP) {
+    hasSeenCombatTutorial = true; 
+    
+    sfx.story.pause();
+    sfx.combat.currentTime = 0;
+    sfx.combat.play();
+
+    document.getElementById('combat-tutorial-screen').style.display = 'none';
+    document.getElementById('game-container').style.display = 'none';
+    document.getElementById('combat-container').style.display = 'block';
+    
     currentEnemyName = name; 
     enemyHP = startHP; 
     enemyMaxHP = startHP;
@@ -1137,11 +1271,8 @@ function startCombat(name, startHP) {
     document.getElementById('combat-log').innerHTML = `The <strong>${name}</strong> lunges toward me!`;
     
     document.getElementById('combat-actions').style.display = 'block';
-    document.getElementById('combat-actions').style.pointerEvents = 'auto'; // Re-enable buttons!
+    document.getElementById('combat-actions').style.pointerEvents = 'auto'; 
     
-    document.getElementById('game-container').style.display = 'none';
-    document.getElementById('combat-container').style.display = 'block';
-    // Reset Dodge at start of combat
     dodgeCooldown = 0; 
     trickCount = 0;
     const dBtn = document.getElementById('dodge-btn');
@@ -1169,6 +1300,7 @@ async function handleCombatChoice(type) {
         pSprite.src = COMBAT_ASSETS.player.attack[Math.floor(Math.random() * 2)];
         
         if (roll >= 5) { 
+            // CLASSIC BALANCED DAMAGE
             let dmg = Math.floor(Math.random() * 4) + 4;
             enemyHP = Math.max(0, enemyHP - dmg);
             log.innerHTML = `I strike! <span style="color:#2ecc71">${dmg} damage</span> dealt.`;
@@ -1182,7 +1314,6 @@ async function handleCombatChoice(type) {
         const roll = rollDice(stats.agility);
         if (roll >= 6) {
             dodgeActive = true;
-            // 2 to 6 HP Heal
             let heal = Math.floor(Math.random() * 4) + 3; 
             hp = Math.min(maxHp, hp + heal); 
             log.innerHTML = `I backflip away! I catch my breath <span style="color:#2ecc71">(+${heal} HP)</span> and prepare to dodge.`;
@@ -1195,13 +1326,11 @@ async function handleCombatChoice(type) {
         const roll = rollDice(stats.charisma);
         
         if (roll >= 5) {
-            // Math.max ensures the penalty shrinks, but NEVER drops below 1!
             let calculatedPenalty = Math.max(1, (stats.charisma + 1) - trickCount);
             
             enemyPenalty = calculatedPenalty;
             enemyHP = Math.max(0, enemyHP - 2); 
             
-            // Give a cool custom message if the boss has caught on but still flinches
             if (calculatedPenalty === 1 && trickCount > 0) {
                 log.innerHTML = `I hurl a branch! The ${currentEnemyName} is getting wise, but still flinches! <span style="color:#f0c040">(Enemy damage reduced by 1 next turn!)</span>`;
             } else {
@@ -1209,7 +1338,7 @@ async function handleCombatChoice(type) {
             }
             
             flashSprite('active-enemy-sprite');
-            trickCount++; // Increase the count so the trick is weaker next time
+            trickCount++; 
         } else {
             log.innerHTML = `My trick fails to fool the beast!`;
         }
@@ -1226,14 +1355,19 @@ async function handleCombatChoice(type) {
         eSprite.src = assets.death;
         pSprite.src = COMBAT_ASSETS.player.victory;
         log.innerHTML += `<br><strong style="color:#daa520">✦ VICTORY ✦</strong>`;
-        setTimeout(() => endCombat('win'), 3000); // Wait 3 seconds to watch death
+        
+        sfx.combat.pause();
+        sfx.battle_victory.currentTime = 0;
+        sfx.battle_victory.play();
+        
+        setTimeout(() => endCombat('win'), 3000); 
         return; 
     }
 
-    pSprite.src = COMBAT_ASSETS.player.idle; // Reset player to idle 
+    pSprite.src = COMBAT_ASSETS.player.idle; 
 
     // 2. ENEMY TURN
-    let isSpecial = Math.random() < 0.3; // 30% chance for special attack
+    let isSpecial = Math.random() < 0.3; 
     eSprite.src = isSpecial ? assets.special : assets.attack;
     
     log.innerHTML += `<br>The ${currentEnemyName} attacks!`;
@@ -1247,10 +1381,10 @@ async function handleCombatChoice(type) {
     } else if (enemyHitRoll <= naturalDodgeChance) {
         log.innerHTML += `<br>My reflexes save me! The beast's attack misses!`;
     } else {
-        let dmg = Math.floor(Math.random() * 3) + 2;
-        if (isSpecial) dmg += 3; 
+        // CLASSIC BALANCED DAMAGE (2-4 Normal, 5-7 Special)
+        let dmg = Math.floor(Math.random() * 2) + 3;
+        if (isSpecial) dmg += 3;
         
-        // Apply the Charisma Trick penalty to the damage!
         if (enemyPenalty > 0) dmg = Math.max(0, dmg - enemyPenalty); 
         
         hp = Math.max(0, hp - dmg);
@@ -1266,10 +1400,14 @@ async function handleCombatChoice(type) {
     if (hp <= 0) {
         pSprite.src = COMBAT_ASSETS.player.death;
         log.innerHTML += `<br><strong style="color:#e74c3c">✦ I HAVE FALLEN ✦</strong>`;
+        
+        sfx.combat.pause();
+        sfx.gameover.currentTime = 0;
+        sfx.gameover.play();
+        
         setTimeout(() => endCombat('lose'), 3000); 
     } else {
         actions.style.pointerEvents = 'auto'; 
-        // Cooldown button visual update
         const dBtn = document.getElementById('dodge-btn');
         if (dodgeCooldown > 0) {
             dBtn.disabled = true;
@@ -1294,12 +1432,13 @@ function endCombat(result) {
     log.appendChild(entry);
 
     if (result === 'win') {
+        sfx.story.play();
+        
         typeHTML(entry, `<div class="story-result-pass">⚔ I prevailed in combat, surviving the beast's fury!</div>`, 15, () => {
             box.innerHTML = `<button class="choice-btn continue-btn" onclick="loadScene('${pendingNextScene}')">Continue the Voyage…</button>`;
             scrollToBottom();
         });
     } else {
-        // NEW: This now uses the exact same epic red box design as the trap death!
         typeHTML(entry, `<p style="color: var(--ruby-bright); font-style: italic;">The beast has bested me...</p>`, 15, () => {
             box.innerHTML = `
                 <div style="text-align:center; padding:15px; border: 2px solid var(--ruby-bright); background: rgba(139,26,26,0.1);">
@@ -1394,7 +1533,6 @@ const sinbadQuips = [
 ];
 
 function buildSinbadDialogue(text) {
-    // Uses a real image now instead of the SVG code!
     return `<div class="dialogue-entry">
         <img src="sinbad_face.png" class="dialogue-avatar" style="object-fit:cover; border-radius:4px;">
         <div class="dialogue-text">"${text}"</div>
